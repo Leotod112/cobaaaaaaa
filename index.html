@@ -3,145 +3,311 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Syzhaa Barcode Generator</title>
+    <title>Syzhaa Barcode Generator - Pro</title>
     
-    <!-- CSS Bootstrap untuk tampilan rapi -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     
     <style>
-        body { background-color: #f8f9fa; padding: 30px; }
-        .main-card { border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-        .barcode-item { 
-            background: white; 
-            padding: 15px; 
-            border: 1px solid #eee; 
-            text-align: center;
-            page-break-inside: avoid;
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
         }
-        .grid-output {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 15px;
-            margin-top: 30px;
-        }
+
+        /* Optimalisasi Cetak */
         @media print {
             .no-print { display: none !important; }
-            body { padding: 0; background: white; }
-            .main-card { box-shadow: none; }
+            body { background: white; padding: 0; }
+            #main-container { border: none !important; box-shadow: none !important; }
+            #output-area { 
+                display: grid !important; 
+                grid-template-columns: repeat(4, 1fr) !important; 
+                gap: 8px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .barcode-item {
+                border: 1px solid #ddd !important;
+                break-inside: avoid;
+                padding: 8px !important;
+                margin-bottom: 5px;
+            }
         }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     </style>
 </head>
-<body>
+<body class="min-h-screen py-8 px-4">
 
-<div class="container">
-    <div class="card main-card p-4">
-        <div class="no-print">
-            <h3 class="mb-4 text-primary">Barcode Masal Generator</h3>
-            
-            <div class="row g-3">
-                <div class="col-md-5">
-                    <label class="form-label fw-bold">1. Pilih File Excel</label>
-                    <input type="file" id="input-excel" class="form-control" accept=".xlsx, .xls">
-                    <div class="form-text">Header kolom: <b>kode</b> dan <b>nama</b></div>
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6 no-print">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Syzhaa Barcode <span class="text-blue-600">Label Pro</span></h1>
+                    <p class="text-slate-500 text-sm mt-1">Generate label harga & barcode secara massal atau manual.</p>
                 </div>
                 
-                <div class="col-md-7 d-flex align-items-end gap-2">
-                    <button onclick="generatePDF()" class="btn btn-danger flex-grow-1" id="btn-pdf" disabled>
-                        Simpan ke PDF
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="clearAll()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all">
+                        Reset
                     </button>
-                    <button onclick="window.print()" class="btn btn-dark flex-grow-1">
-                        Cetak (Print)
+                    <button onclick="generatePDF()" id="btn-pdf" disabled
+                        class="disabled:opacity-50 disabled:cursor-not-allowed bg-rose-500 hover:bg-rose-600 text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 transition-all">
+                        Simpan PDF
+                    </button>
+                    <button onclick="window.print()" 
+                        class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 transition-all">
+                        Cetak Label
                     </button>
                 </div>
             </div>
-            <hr>
         </div>
 
-        <!-- Tempat Barcode Muncul -->
-        <div id="output-area" class="grid-output">
-            <div class="text-center w-100 text-muted mt-5" id="placeholder-text">
-                Belum ada data. Silakan upload file Excel untuk memulai.
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 no-print">
+            <!-- Form Manual -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-blue-600 rounded-full"></span>
+                    Input Manual
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">Nama Barang</label>
+                        <input type="text" id="m-nama" placeholder="Contoh: Sabun Lifebuoy" 
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">Kode Barcode</label>
+                            <input type="text" id="m-kode" placeholder="89912345..." 
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">Harga (Rp)</label>
+                            <input type="number" id="m-harga" placeholder="0" 
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1">Jumlah Cetak</label>
+                        <input type="number" id="m-jumlah" value="1" min="1"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 outline-none transition-all text-sm">
+                    </div>
+                    <button onclick="addManual()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-blue-100">
+                        Tambahkan Ke List
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Excel -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-emerald-500 rounded-full"></span>
+                    Upload Massal (Excel)
+                </h2>
+                <div class="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center hover:border-emerald-400 transition-all group">
+                    <input type="file" id="input-excel" accept=".xlsx, .xls" class="hidden">
+                    <label for="input-excel" class="cursor-pointer">
+                        <div class="bg-emerald-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <span class="block text-slate-700 font-semibold">Klik untuk pilih file Excel</span>
+                        <span class="text-slate-400 text-xs mt-1 block">Format: nama, kode, harga, jumlah</span>
+                    </label>
+                </div>
+                <div class="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3">
+                    <div class="text-[10px] text-slate-500 leading-tight">
+                        <strong>Catatan:</strong> Input dari Excel akan ditambahkan ke daftar yang sudah ada. Anda bisa menggabungkan input manual dan upload file.
+                    </div>
+                </div>
             </div>
         </div>
+
+        <!-- Main Display Area -->
+        <div id="main-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden min-h-[500px]">
+            <div id="placeholder-text" class="flex flex-col items-center justify-center h-[500px] text-center p-10">
+                <div class="bg-slate-50 p-6 rounded-full mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-700">Daftar Label Kosong</h3>
+                <p class="text-slate-400 text-sm max-w-xs mt-1">Gunakan form di atas atau upload file Excel untuk mulai membuat label.</p>
+            </div>
+
+            <div id="output-area" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 p-6 hidden">
+                <!-- Label items injected here -->
+            </div>
+        </div>
+
+        <div class="mt-6 text-center no-print">
+            <p class="text-slate-400 text-xs tracking-wide uppercase">Syzhaa Label Pro &bull; v2.1</p>
+        </div>
     </div>
-</div>
 
-<!-- Scripts (CDN) -->
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-<script>
-    const inputExcel = document.getElementById('input-excel');
-    const outputArea = document.getElementById('output-area');
-    const btnPdf = document.getElementById('btn-pdf');
-    const placeholder = document.getElementById('placeholder-text');
+    <script>
+        const inputExcel = document.getElementById('input-excel');
+        const outputArea = document.getElementById('output-area');
+        const btnPdf = document.getElementById('btn-pdf');
+        const placeholder = document.getElementById('placeholder-text');
+        
+        // Form Manual Inputs
+        const mNama = document.getElementById('m-nama');
+        const mKode = document.getElementById('m-kode');
+        const mHarga = document.getElementById('m-harga');
+        const mJumlah = document.getElementById('m-jumlah');
 
-    inputExcel.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
+        let allData = [];
+        let globalIndex = 0;
 
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const sheet = workbook.Sheets[workbook.SheetNames[0]];
-            const rows = XLSX.utils.sheet_to_json(sheet);
-
-            processData(rows);
-        };
-        reader.readAsArrayBuffer(file);
-    });
-
-    function processData(data) {
-        outputArea.innerHTML = '';
-        if (data.length === 0) return;
-
-        placeholder.style.display = 'none';
-        btnPdf.disabled = false;
-
-        data.forEach((item, index) => {
-            // Cek apakah kolom 'kode' ada
-            const kodeValue = item.kode || item.KODE || item.Kode;
-            const namaValue = item.nama || item.NAMA || item.Nama || "Tanpa Nama";
-
-            if (kodeValue) {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'barcode-item';
-                wrapper.innerHTML = `
-                    <div style="font-size: 10px; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">
-                        ${namaValue}
-                    </div>
-                    <svg id="code-${index}"></svg>
-                `;
-                outputArea.appendChild(wrapper);
-
-                // Buat Barcode
-                JsBarcode(`#code-${index}`, String(kodeValue), {
-                    format: "CODE128",
-                    width: 1.5,
-                    height: 40,
-                    displayValue: true,
-                    fontSize: 12
-                });
-            }
+        const formatter = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0
         });
-    }
 
-    function generatePDF() {
-        const element = document.getElementById('output-area');
-        const opt = {
-            margin:       10,
-            filename:     'daftar-barcode.pdf',
-            image:        { type: 'jpeg', quality: 0.98 },
-            html2canvas:  { scale: 2 },
-            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
+        // 1. Fungsi Tambah Manual
+        function addManual() {
+            if (!mNama.value || !mKode.value) {
+                alert("Mohon isi Nama Barang dan Kode Barcode!");
+                return;
+            }
 
-        // Jalankan library html2pdf
-        html2pdf().set(opt).from(element).save();
-    }
-</script>
+            const item = {
+                nama: mNama.value,
+                kode: mKode.value,
+                harga: parseFloat(mHarga.value) || 0,
+                jumlah: parseInt(mJumlah.value) || 1
+            };
+
+            renderItems([item]);
+            
+            // Reset form input manual
+            mNama.value = '';
+            mKode.value = '';
+            mHarga.value = '';
+            mJumlah.value = '1';
+            mNama.focus();
+        }
+
+        // 2. Fungsi Reset
+        function clearAll() {
+            if (confirm("Hapus semua daftar label?")) {
+                outputArea.innerHTML = '';
+                allData = [];
+                globalIndex = 0;
+                placeholder.classList.remove('hidden');
+                outputArea.classList.add('hidden');
+                btnPdf.disabled = true;
+            }
+        }
+
+        // 3. Fungsi Excel
+        inputExcel.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+                    
+                    // Normalisasi data dari Excel
+                    const cleanRows = rows.map(r => ({
+                        nama: r.nama || r.NAMA || r.Nama || "Produk",
+                        kode: r.kode || r.KODE || r.Kode,
+                        harga: r.harga || r.HARGA || r.Harga || 0,
+                        jumlah: parseInt(r.jumlah || r.JUMLAH || r.Jumlah) || 1
+                    }));
+
+                    renderItems(cleanRows);
+                } catch (err) {
+                    alert("Gagal membaca file. Periksa header kolom Anda.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            inputExcel.value = ''; // Reset file input
+        });
+
+        // 4. Fungsi Render (Bisa dipanggil berulang kali)
+        function renderItems(dataList) {
+            placeholder.classList.add('hidden');
+            outputArea.classList.remove('hidden');
+            btnPdf.disabled = false;
+
+            dataList.forEach((item) => {
+                if (item.kode) {
+                    for (let i = 0; i < item.jumlah; i++) {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'barcode-item bg-white border border-slate-200 rounded-lg p-3 flex flex-col items-center justify-center text-center hover:shadow-md transition-all relative group';
+                        
+                        const uniqueId = `code-${globalIndex}`;
+                        
+                        wrapper.innerHTML = `
+                            <div class="text-[9px] font-bold text-slate-800 mb-1 truncate w-full uppercase leading-tight">
+                                ${item.nama}
+                            </div>
+                            <div class="w-full flex justify-center py-1">
+                                <svg id="${uniqueId}"></svg>
+                            </div>
+                            <div class="text-[11px] font-extrabold text-blue-700 mt-1">
+                                ${formatter.format(item.harga)}
+                            </div>
+                        `;
+                        
+                        outputArea.appendChild(wrapper);
+
+                        // Render Barcode
+                        JsBarcode(`#${uniqueId}`, String(item.kode), {
+                            format: "CODE128",
+                            width: 1.2,
+                            height: 30,
+                            displayValue: true,
+                            fontSize: 9,
+                            margin: 0
+                        });
+
+                        globalIndex++;
+                    }
+                }
+            });
+        }
+
+        // 5. Simpan PDF
+        function generatePDF() {
+            const element = document.getElementById('output-area');
+            const opt = {
+                margin:       [10, 5],
+                filename:     `Syzhaa-Label-${Date.now()}.pdf`,
+                image:        { type: 'jpeg', quality: 1 },
+                html2canvas:  { scale: 3, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            const originalText = btnPdf.innerText;
+            btnPdf.innerText = "Memproses...";
+            btnPdf.disabled = true;
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btnPdf.innerText = originalText;
+                btnPdf.disabled = false;
+            });
+        }
+    </script>
 
 </body>
 </html>
