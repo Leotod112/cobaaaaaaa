@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syzhaa Barcode Generator</title>
+    
+    <!-- CSS Bootstrap untuk tampilan rapi -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        body { background-color: #f8f9fa; padding: 30px; }
+        .main-card { border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .barcode-item { 
+            background: white; 
+            padding: 15px; 
+            border: 1px solid #eee; 
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        .grid-output {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; background: white; }
+            .main-card { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card main-card p-4">
+        <div class="no-print">
+            <h3 class="mb-4 text-primary">Barcode Masal Generator</h3>
+            
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">1. Pilih File Excel</label>
+                    <input type="file" id="input-excel" class="form-control" accept=".xlsx, .xls">
+                    <div class="form-text">Header kolom: <b>kode</b> dan <b>nama</b></div>
+                </div>
+                
+                <div class="col-md-7 d-flex align-items-end gap-2">
+                    <button onclick="generatePDF()" class="btn btn-danger flex-grow-1" id="btn-pdf" disabled>
+                        Simpan ke PDF
+                    </button>
+                    <button onclick="window.print()" class="btn btn-dark flex-grow-1">
+                        Cetak (Print)
+                    </button>
+                </div>
+            </div>
+            <hr>
+        </div>
+
+        <!-- Tempat Barcode Muncul -->
+        <div id="output-area" class="grid-output">
+            <div class="text-center w-100 text-muted mt-5" id="placeholder-text">
+                Belum ada data. Silakan upload file Excel untuk memulai.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    const inputExcel = document.getElementById('input-excel');
+    const outputArea = document.getElementById('output-area');
+    const btnPdf = document.getElementById('btn-pdf');
+    const placeholder = document.getElementById('placeholder-text');
+
+    inputExcel.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const data = new Uint8Array(event.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet);
+
+            processData(rows);
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    function processData(data) {
+        outputArea.innerHTML = '';
+        if (data.length === 0) return;
+
+        placeholder.style.display = 'none';
+        btnPdf.disabled = false;
+
+        data.forEach((item, index) => {
+            // Cek apakah kolom 'kode' ada
+            const kodeValue = item.kode || item.KODE || item.Kode;
+            const namaValue = item.nama || item.NAMA || item.Nama || "Tanpa Nama";
+
+            if (kodeValue) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'barcode-item';
+                wrapper.innerHTML = `
+                    <div style="font-size: 10px; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">
+                        ${namaValue}
+                    </div>
+                    <svg id="code-${index}"></svg>
+                `;
+                outputArea.appendChild(wrapper);
+
+                // Buat Barcode
+                JsBarcode(`#code-${index}`, String(kodeValue), {
+                    format: "CODE128",
+                    width: 1.5,
+                    height: 40,
+                    displayValue: true,
+                    fontSize: 12
+                });
+            }
+        });
+    }
+
+    function generatePDF() {
+        const element = document.getElementById('output-area');
+        const opt = {
+            margin:       10,
+            filename:     'daftar-barcode.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2 },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        // Jalankan library html2pdf
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+
+</body>
+</html>
